@@ -1,6 +1,6 @@
 # KuroCat AI Desk
 
-Zero-dependency interactive desktop pet & live AI agent dashboard powered by **KuroCat**.
+Zero-dependency interactive desktop pet & live AI agent dashboard powered by [**KuroCat**](https://github.com/chanke17/KuroCat).
 
 Watch KuroCat type, click, switch gears, and nap on your desk — while automatically monitoring active coding tasks from **Antigravity**, **OpenCode**, **Claude Code**, and **OpenAI Codex** running concurrently (including local LLM workers). Or run in **Pet-Only mode** with just the centered cat when no agents are connected.
 
