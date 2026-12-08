@@ -1,0 +1,39 @@
+{
+  "host": "127.0.0.1",
+  "port": 4455,
+  "petOnly": false,
+  "keyBridge": {
+    "enabled": true
+  },
+  "providers": {
+    "antigravity": {
+      "enabled": "auto",
+      "label": "Antigravity",
+      "color": "#6366f1",
+      "brainDir": "",
+      "activeWindowMinutes": 10
+    },
+    "opencode": {
+      "enabled": "auto",
+      "label": "OpenCode",
+      "color": "#f59e0b",
+      "dbPath": "",
+      "staleBusyMinutes": 15,
+      "ignoredSessionIds": []
+    },
+    "claudeCode": {
+      "enabled": "auto",
+      "label": "Claude Code",
+      "color": "#d97757",
+      "projectsDir": "",
+      "activeWindowMinutes": 10
+    },
+    "codex": {
+      "enabled": "auto",
+      "label": "Codex",
+      "color": "#10b981",
+      "sessionsDir": "",
+      "activeWindowMinutes": 10
+    }
+  }
+}

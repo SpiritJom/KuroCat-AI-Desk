@@ -1,0 +1,15 @@
+services:
+  kurocat-ai-desk:
+    build: .
+    container_name: kurocat-ai-desk
+    restart: unless-stopped
+    ports:
+      - "4455:4455"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=4455
+      - ANTIGRAVITY_BRAIN_DIR=/data/antigravity-brain
+      - OPENCODE_DB=/data/opencode/opencode.db
+    volumes:
+      - ${HOME}/.gemini/antigravity/brain:/data/antigravity-brain:ro
+      - ${HOME}/.local/share/opencode:/data/opencode:ro

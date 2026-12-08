@@ -1,0 +1,17 @@
+# Local overrides
+config.json
+.env
+.env.*
+
+# Dependencies & runtime
+node_modules/
+__pycache__/
+*.pyc
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

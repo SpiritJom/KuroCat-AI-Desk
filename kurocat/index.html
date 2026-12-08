@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KuroCat</title>
+<link rel="stylesheet" href="/kurocat/styles.css">
+<link rel="stylesheet" href="/kurocat/tooltip.css">
+</head>
+<body>
+
+<main class="stage" id="stage" data-solo="false">
+  <aside class="tasks-panel" id="tasksWrap" data-active="false" aria-label="Active Tasks">
+    <div class=tasks-head>
+      <span class=live-dot aria-hidden=true></span>
+      <span class=tasks-status id=tasksStatus>Idle</span>
+      <span class=tasks-count id=tasksCount>0</span>
+    </div>
+    <ul class="tasks" id="tasks" aria-live="polite"></ul>
+    <div class="tasks-empty" id="tasksEmpty">No active tasks</div>
+    <div class="presence-bar" aria-label="Agent Status">
+      <div class="pres-agents" id="presAgents"></div>
+    </div>
+  </aside>
+
+  <section class="cat-stage">
+    <div class="cat-canvas-wrap" id="catCanvasWrap">
+      <canvas id="cat" width="720" height="640" role="img" aria-label="KuroCat web pet"></canvas>
+      <div class="pet-fx-layer" id="petFxLayer" aria-hidden="true"></div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="dd" data-dd="skin">
+        <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" data-tip="Cat Breed" data-tip-sub="Switch KuroCat skin" data-tip-pos="top">
+          <span class="dd-dot"></span>
+          <span class="dd-v" id="skinVal">Black Cat</span>
+          <svg class="dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="dd-menu" role="listbox" id="skinMenu"></div>
+      </div>
+
+      <span class="ctrl-sep" aria-hidden="true"></span>
+
+      <div class="dd" data-dd="kb">
+        <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" data-tip="Gear Theme" data-tip-sub="Keyboard &amp; mouse preset" data-tip-pos="top">
+          <span class="dd-dot"></span>
+          <span class="dd-v" id="kbVal">Classic Milk</span>
+          <svg class="dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="dd-menu" role="listbox" id="kbMenu"></div>
+      </div>
+
+      <a class="gear-btn" id="gearBtn" href="/kurocat/studio.html" data-tip="KuroCat Studio" data-tip-sub="Customize keys, mouse, cat &amp; UI theme" data-tip-pos="top" aria-label="Open KuroCat Studio">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></svg>
+      </a>
+
+      <span class="ctrl-sep" aria-hidden="true"></span>
+
+      <div class="dd" data-dd="sound">
+        <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" data-tip="Key &amp; Mouse Sound" data-tip-sub="Switch real switch pack or mute" data-tip-pos="top">
+          <svg class="dd-sound-ico vol-ico" id="soundIcon" data-level="high" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path class="vol-w1" d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path class="vol-w2" d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            <g class="vol-x"><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></g>
+          </svg>
+          <span class="dd-v" id="soundVal">Topre</span>
+          <svg class="dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="dd-menu dd-menu-sound" role="listbox" id="soundMenu"></div>
+      </div>
+
+      <span class="ctrl-sep" aria-hidden="true"></span>
+
+      <button type="button" class="rgb-btn" id="rgbBtn" aria-pressed="true" data-tip="RGB Wave" data-tip-sub="Toggle keyboard backlight sweep" data-tip-pos="top">
+        <span class="rgb-dot" aria-hidden="true"></span>
+        <span>RGB</span>
+      </button>
+
+      <span class="ctrl-sep" aria-hidden="true"></span>
+
+      <div class="dd" data-dd="uiTheme">
+        <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" data-tip="UI Theme" data-tip-sub="Changes palette &amp; tooltip style" data-tip-pos="top">
+          <span class="dd-dot"></span>
+          <span class="dd-v" id="uiThemeVal">Cream Light</span>
+          <svg class="dd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="dd-menu" role="listbox" id="uiThemeMenu"></div>
+      </div>
+
+      <div class="dd dd-right" data-dd="more">
+        <button type="button" class="dd-btn dd-icon-btn" id="moreBtn" aria-haspopup="menu" aria-expanded="false" data-tip="OBS Overlay" data-tip-sub="Copy transparent or green-screen URL" data-tip-pos="top" aria-label="OBS overlay options">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+        <div class="dd-menu dd-menu-more" role="menu" id="moreMenu">
+          <button type="button" class="dd-opt" id="obsBtn" role="menuitem">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/><circle cx="12" cy="11" r="2.2"/></svg>
+            <span>Copy OBS Overlay URL</span>
+          </button>
+          <button type="button" class="dd-opt" id="obsGreenBtn" role="menuitem">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>Copy OBS Green Screen</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="audio-unlock-pill" id="audioUnlockBtn" data-tip="Enable Global Audio" data-tip-sub="Unlock browser sound playback" data-tip-pos="top" hidden>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      <span>Click to enable global key sounds</span>
+    </button>
+  </section>
+</main>
+
+<script src="/kurocat/spec.js"></script>
+<script src="/kurocat/renderer.js"></script>
+<script src="/kurocat/gear-themes.js"></script>
+<script src="/kurocat/sound-engine.js"></script>
+<script src="/kurocat/tooltip.js"></script>
+<script src="/kurocat/app.js"></script>
+</body>
+</html>

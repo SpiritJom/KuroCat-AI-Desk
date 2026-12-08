@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KuroCat Studio</title>
+<link rel="stylesheet" href="/kurocat/studio.css">
+<link rel="stylesheet" href="/kurocat/tooltip.css">
+</head>
+<body>
+
+<header class="studio-bar">
+  <div class="bar-left">
+    <a class="bar-btn back-link" href="/" data-tip="Back to Desk" data-tip-sub="Return to KuroCat live view" data-tip-pos="bottom">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      <span>Desk</span>
+    </a>
+    <span class="studio-title">KuroCat Studio</span>
+  </div>
+
+  <div class="bar-center">
+    <div class="seg" role="group" aria-label="Preview view">
+      <button type="button" class="seg-btn active" id="viewZoom" data-tip="Zoom Gear" data-tip-sub="Close-up keyboard &amp; mouse preview" data-tip-pos="bottom">Zoom Gear</button>
+      <button type="button" class="seg-btn" id="viewCat" data-tip="With Cat" data-tip-sub="Preview KuroCat typing live" data-tip-pos="bottom">With Cat</button>
+    </div>
+
+    <div class="sdd sdd-bar" data-sdd="sound">
+      <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false" data-tip="Sound Pack" data-tip-sub="Real mechanical &amp; mouse click audio" data-tip-pos="bottom">
+        <svg class="sdd-ico vol-ico" id="soundIcon" data-level="high" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path class="vol-w1" d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path class="vol-w2" d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          <g class="vol-x"><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></g>
+        </svg>
+        <span class="sdd-v" id="valSound">Topre Soft PBT</span>
+        <svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="sdd-menu" role="listbox" id="menuSound"></div>
+    </div>
+
+    <div class="bar-vol" data-tip="Master Volume" data-tip-sub="Adjust key &amp; click loudness" data-tip-pos="bottom">
+      <input type="range" id="soundVolume" min="0" max="1" step="0.05" value="0.75" aria-label="Sound Volume">
+      <span class="bar-vol-val" id="soundVolumeVal">75%</span>
+    </div>
+
+    <button type="button" class="audio-unlock-pill" id="audioUnlockBtn" hidden>Enable Sound</button>
+  </div>
+
+  <div class="bar-right">
+    <div class="sdd sdd-bar" data-sdd="uiTheme">
+      <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false" data-tip="UI Theme" data-tip-sub="10 themes with matching tooltips" data-tip-pos="bottom">
+        <span class="sdd-dot" id="dotUiTheme"></span>
+        <span class="sdd-v" id="valUiTheme">Cream Light</span>
+        <svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="sdd-menu" role="listbox" id="menuUiTheme"></div>
+    </div>
+    <button type="button" class="bar-btn" id="btnRandom" data-tip="Randomize" data-tip-sub="Generate a fresh gear or cat look" data-tip-pos="bottom">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg>
+      <span>Random</span>
+    </button>
+    <button type="button" class="bar-btn accent" id="btnSaveOverwrite" data-tip="Save Style" data-tip-sub="Overwrite current style &amp; apply to Desk" data-tip-pos="bottom">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span>Save</span>
+    </button>
+    <button type="button" class="bar-btn" id="btnSaveAsNew" data-tip="Save as New Style" data-tip-sub="Create a new saved build from current edits" data-tip-pos="bottom">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span>Save New</span>
+    </button>
+  </div>
+</header>
+
+<main class="studio-main">
+  <section class="studio-stage">
+    <div class="card preview-card">
+      <canvas id="studioCanvas"></canvas>
+      <div class="preview-hint" id="previewHint">Click keys to paint · Type on keyboard to test</div>
+      <div class="cat-mini-bar" id="catMiniBar" hidden>
+        <div class="sdd sdd-up" data-sdd="catSkin">
+          <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false" data-tip="Cat Breed" data-tip-sub="Base fur &amp; markings">
+            <span class="sdd-dot" id="dotCatSkin"></span>
+            <span class="sdd-v" id="valCatSkin">Black Cat</span>
+            <svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sdd-menu" role="listbox" id="menuCatSkin"></div>
+        </div>
+        <button type="button" class="mini-btn" id="btnPetCat" data-tip="Pet KuroCat" data-tip-sub="Trigger happy reaction">Pet</button>
+      </div>
+    </div>
+
+    <div class="card keymap-card">
+      <div class="card-head">
+        <span class="card-title">Interactive 65% Keymap</span>
+        <span class="brush-pill" id="brushPill">Brush: #F7B329</span>
+      </div>
+      <div class="flat-keymap" id="flatKeymap"></div>
+    </div>
+
+    <div class="card shelf-card">
+      <div class="shelf-head">
+        <span class="card-title">Presets &amp; Saved Builds</span>
+        <div class="shelf-actions">
+          <button type="button" class="mini-btn" id="btnExport" data-tip="Export JSON" data-tip-sub="Download current gear build">Export JSON</button>
+          <button type="button" class="mini-btn" id="btnImport" data-tip="Import JSON" data-tip-sub="Load a saved build file">Import JSON</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="shelf-row" id="presetShelf"></div>
+      <div class="shelf-row saved" id="savedShelf"></div>
+    </div>
+  </section>
+
+  <aside class="studio-inspector">
+    <div class="insp-tabs">
+      <button type="button" class="insp-tab active" data-stab="kb" data-tip="Keyboard Case &amp; Zones" data-tip-sub="Case, keycaps, legends &amp; RGB" data-tip-pos="bottom">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
+        <span>Keys</span>
+      </button>
+      <button type="button" class="insp-tab" data-stab="paint" data-tip="Per-Key Paint &amp; Icons" data-tip-sub="Color single keys or stamp artisans" data-tip-pos="bottom">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+        <span>Paint</span>
+      </button>
+      <button type="button" class="insp-tab" data-stab="mouse" data-tip="Mouse Customizer" data-tip-sub="Shell shape, grip, RGB &amp; click sound" data-tip-pos="bottom">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>
+        <span>Mouse</span>
+      </button>
+      <button type="button" class="insp-tab" data-stab="cat" data-tip="Cat Studio" data-tip-sub="Coat patterns, eyes, gear &amp; shape" data-tip-pos="bottom">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M8 14v.5"/><path d="M16 14v.5"/><path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/></svg>
+        <span>Cat</span>
+      </button>
+      <button type="button" class="insp-tab" data-stab="theme" data-tip="UI Themes" data-tip-sub="Choose from 10 distinct styles" data-tip-pos="bottom">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg>
+        <span>Theme</span>
+      </button>
+    </div>
+
+    <div class="insp-body">
+      <!-- Pane: Keyboard -->
+      <div class="insp-pane" id="paneKb" data-pane="kb">
+        <div class="insp-section">
+          <div class="section-title">Case &amp; Plate</div>
+          <label class="field"><span>Deck Color</span><input type="color" id="gDeck"></label>
+          <label class="field"><span>Base Color</span><input type="color" id="gBase"></label>
+          <label class="check-field"><input type="checkbox" id="gAutoBase"><span>Auto Base Shade</span></label>
+          <div class="field">
+            <span>Case Style</span>
+            <div class="sdd" data-sdd="caseStyle">
+              <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCaseStyle">Solid</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sdd-menu" role="listbox" id="menuCaseStyle"></div>
+            </div>
+          </div>
+          <label class="field"><span>Gradient 2nd Color</span><input type="color" id="gDeck2"></label>
+          <label class="check-field"><input type="checkbox" id="gUnderglow"><span>Case Underglow</span></label>
+          <label class="check-field"><input type="checkbox" id="gUnderglowRainbow"><span>Rainbow Underglow</span></label>
+          <label class="field"><span>Underglow Color</span><input type="color" id="gUnderglowColor"></label>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">Keycap Zones</div>
+          <label class="field"><span>Alpha Keys</span><input type="color" id="gKey"></label>
+          <label class="field"><span>Modifiers</span><input type="color" id="gModKey"></label>
+          <label class="field"><span>Accent Keys</span><input type="color" id="gAccent"></label>
+          <label class="field"><span>Spacebar</span><input type="color" id="gSpaceKey"></label>
+          <label class="field"><span>Arrow Keys</span><input type="color" id="gArrowKey"></label>
+          <div class="field">
+            <span>Profile Shape</span>
+            <div class="sdd" data-sdd="keyRadius">
+              <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valKeyRadius">Classic</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sdd-menu" role="listbox" id="menuKeyRadius"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">Legends &amp; RGB</div>
+          <div class="field">
+            <span>Legend Style</span>
+            <div class="sdd" data-sdd="legendMode">
+              <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valLegendMode">Classic</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sdd-menu" role="listbox" id="menuLegendMode"></div>
+            </div>
+          </div>
+          <label class="check-field"><input type="checkbox" id="gLegendAuto"><span>Auto Contrast Legends</span></label>
+          <label class="field"><span>Legend Color</span><input type="color" id="gLegendColor"></label>
+          <div class="field">
+            <span>RGB Mode</span>
+            <div class="sdd sdd-up" data-sdd="rgbMode">
+              <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valRgbMode">Wave</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sdd-menu" role="listbox" id="menuRgbMode"></div>
+            </div>
+          </div>
+          <label class="field"><span>RGB Color</span><input type="color" id="gRgbColor"></label>
+          <label class="check-field"><input type="checkbox" id="gGlowAuto"><span>Match Cat Eye Glow</span></label>
+          <label class="field"><span>Press Glow</span><input type="color" id="gGlowColor"></label>
+        </div>
+
+        <div class="insp-section">
+          <button type="button" class="mini-btn" id="btnResetGear" data-tip="Reset Gear" data-tip-sub="Restore default of current keyboard &amp; mouse style">Reset Gear</button>
+        </div>
+      </div>
+
+      <!-- Pane: Paint Keys -->
+      <div class="insp-pane" id="panePaint" data-pane="paint" hidden>
+        <div class="insp-section">
+          <div class="section-title">Tool Mode</div>
+          <div class="tool-seg">
+            <button type="button" class="tool-btn active" id="toolPaint">Paint Color</button>
+            <button type="button" class="tool-btn" id="toolIcon">Stamp Icon</button>
+            <button type="button" class="tool-btn" id="toolErase">Reset Key</button>
+          </div>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">Brush</div>
+          <label class="field"><span>Brush Color</span><input type="color" id="paintColor" value="#F7B329"></label>
+          <div class="swatch-grid" id="paintSwatches"></div>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">Artisan Key Icons</div>
+          <div class="icon-grid" id="artisanIcons"></div>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">Quick Zone Fills</div>
+          <div class="quick-fills">
+            <button type="button" class="mini-btn" id="fillWasd">WASD</button>
+            <button type="button" class="mini-btn" id="fillArrows">Arrows</button>
+            <button type="button" class="mini-btn" id="fillNumbers">Number Row</button>
+            <button type="button" class="mini-btn" id="fillRainbow">Rainbow Row</button>
+            <button type="button" class="mini-btn danger" id="clearPainted">Clear Custom Keys</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane: Mouse -->
+      <div class="insp-pane" id="paneMouse" data-pane="mouse" hidden>
+        <div class="insp-section">
+          <div class="section-title">Shape</div>
+          <div class="field">
+            <span>Mouse Shape</span>
+            <div class="sdd" data-sdd="mouseShape">
+              <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valMouseShape">Classic</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sdd-menu" role="listbox" id="menuMouseShape"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">Shell &amp; Scroll</div>
+          <label class="field"><span>Body</span><input type="color" id="gMouseBody"></label>
+          <label class="field"><span>Buttons</span><input type="color" id="gMouseButtons"></label>
+          <label class="field"><span>Border</span><input type="color" id="gMouseBorder"></label>
+          <label class="field"><span>Wheel</span><input type="color" id="gWheel"></label>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">Side Grips</div>
+          <label class="check-field"><input type="checkbox" id="gMouseGrip"><span>Enable Grips</span></label>
+          <label class="field"><span>Grip Color</span><input type="color" id="gMouseGripColor"></label>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-title">RGB Lighting</div>
+          <div class="field">
+            <span>RGB Mode</span>
+            <div class="sdd sdd-up" data-sdd="mouseRgb">
+              <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valMouseRgb">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="sdd-menu" role="listbox" id="menuMouseRgb"></div>
+            </div>
+          </div>
+          <label class="check-field"><input type="checkbox" id="gMouseRgbRainbow"><span>Rainbow Cycle</span></label>
+          <label class="field"><span>RGB Color</span><input type="color" id="gMouseRgbColor"></label>
+          <label class="check-field"><input type="checkbox" id="gMouseSound"><span>Mouse Click Sounds</span></label>
+        </div>
+      </div>
+
+      <!-- Pane: Cat -->
+      <div class="insp-pane" id="paneCat" data-pane="cat" hidden>
+        <div class="insp-section saved-cat-section">
+          <div class="saved-cat-head">
+            <span class="section-title">Saved Cats</span>
+            <div class="saved-cat-actions">
+              <button type="button" class="mini-btn" id="btnImportCat" data-tip="Import .kurocat" data-tip-sub="Load a skin file from workshop.kurocat.cc">Import</button>
+              <button type="button" class="mini-btn" id="btnExportCat" data-tip="Export .kurocat" data-tip-sub="Download current cat as .kurocat v1">Export</button>
+              <button type="button" class="mini-btn accent" id="btnSaveNewCat" data-tip="Save Current Cat" data-tip-sub="Save custom coat, eyes, gear &amp; shape as a reusable cat">+ Save Cat</button>
+            </div>
+          </div>
+          <input type="file" id="importCatFile" accept=".kurocat,.json,application/json" hidden>
+          <div class="saved-cat-grid" id="savedCatsGrid"></div>
+        </div>
+
+        <div class="cat-subtabs" role="tablist" aria-label="Cat Customization Sections">
+          <button type="button" class="cat-subtab active" data-csub="coat">Coat</button>
+          <button type="button" class="cat-subtab" data-csub="eyes">Eyes</button>
+          <button type="button" class="cat-subtab" data-csub="gear">Gear</button>
+          <button type="button" class="cat-subtab" data-csub="shape">Shape</button>
+        </div>
+
+        <!-- Cat Sub-pane: Coat & Patterns -->
+        <div class="cat-subpane" data-cpane="coat">
+          <div class="insp-section">
+            <div class="section-title">Quick Cat Presets</div>
+            <div class="cat-preset-grid" id="catPresetGrid"></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="section-title">Breed &amp; Coat Mode</div>
+            <div class="field">
+              <span>Base Breed</span>
+              <div class="sdd" data-sdd="catBreed">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-dot" id="dotCatBreed"></span><span class="sdd-v" id="valCatBreed">Black Cat</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatBreed"></div>
+              </div>
+            </div>
+            <label class="check-field"><input type="checkbox" id="cCustomCoat"><span>Enable Custom Coat &amp; Patterns</span></label>
+            <div class="cat-actions-row">
+              <button type="button" class="mini-btn" id="btnCopyBreedCoat">Copy Breed Colors</button>
+            </div>
+          </div>
+
+          <div class="insp-section">
+            <div class="section-title">Fur Zones</div>
+            <label class="field"><span>Main Fur</span><input type="color" id="cFurColor"></label>
+            <label class="check-field"><input type="checkbox" id="cAutoShade"><span>Auto Body Shade</span></label>
+            <label class="field"><span>Shade Color</span><input type="color" id="cBodyShadeColor"></label>
+
+            <label class="check-field"><input type="checkbox" id="cMatchEarOuter"><span>Outer Ears Match Fur</span></label>
+            <label class="field"><span>Outer Ears</span><input type="color" id="cEarOuterColor"></label>
+            <label class="field"><span>Inner Ear</span><input type="color" id="cEarInnerColor"></label>
+
+            <label class="check-field"><input type="checkbox" id="cMatchLegs"><span>Legs Match Fur</span></label>
+            <label class="field"><span>Legs Color</span><input type="color" id="cLegsColor"></label>
+            <label class="field"><span>Paws &amp; Socks</span><input type="color" id="cPawColor"></label>
+
+            <label class="check-field"><input type="checkbox" id="cMatchTail"><span>Tail Matches Fur</span></label>
+            <label class="field"><span>Tail Color</span><input type="color" id="cTailColor"></label>
+            <label class="check-field"><input type="checkbox" id="cHasTailTip"><span>Accent Tail Tip</span></label>
+            <label class="field"><span>Tail Tip Color</span><input type="color" id="cTailTipColor"></label>
+          </div>
+
+          <div class="insp-section">
+            <div class="section-title">Patterns &amp; Markings</div>
+            <div class="field">
+              <span>Face Pattern</span>
+              <div class="sdd" data-sdd="catFacePattern">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatFacePattern">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatFacePattern"></div>
+              </div>
+            </div>
+            <label class="field"><span>Face Pattern Color</span><input type="color" id="cFacePatternColor"></label>
+            <label class="field"><span>2nd Patch Color</span><input type="color" id="cPatch2Color"></label>
+
+            <div class="field">
+              <span>Body Pattern</span>
+              <div class="sdd" data-sdd="catBodyPattern">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatBodyPattern">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatBodyPattern"></div>
+              </div>
+            </div>
+            <label class="field"><span>Body Pattern Color</span><input type="color" id="cBodyPatternColor"></label>
+
+            <div class="field">
+              <span>Forehead Tabby</span>
+              <div class="sdd" data-sdd="catTabbyFace">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatTabbyFace">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatTabbyFace"></div>
+              </div>
+            </div>
+            <div class="field">
+              <span>Body Stripes</span>
+              <div class="sdd" data-sdd="catTabbyBody">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatTabbyBody">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatTabbyBody"></div>
+              </div>
+            </div>
+            <label class="check-field"><input type="checkbox" id="cTailRings"><span>Tabby Tail Rings</span></label>
+            <label class="check-field"><input type="checkbox" id="cEarTips"><span>Dipped Ear Tips</span></label>
+            <label class="field"><span>Ear Tip Color</span><input type="color" id="cEarTipColor"></label>
+            <label class="field"><span>Stripe Color</span><input type="color" id="cStripeColor"></label>
+            <label class="range-field"><span>Stripe Opacity</span><input type="range" id="cStripeAlpha" min="0.20" max="1.00" step="0.02"><span class="range-val" id="vStripeAlpha">65%</span></label>
+          </div>
+        </div>
+
+        <!-- Cat Sub-pane: Eyes & Face -->
+        <div class="cat-subpane" data-cpane="eyes" hidden>
+          <div class="insp-section">
+            <div class="section-title">Eyes</div>
+            <div class="field">
+              <span>Eye Preset</span>
+              <div class="sdd" data-sdd="catEyePreset">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-dot" id="dotCatEyePreset"></span><span class="sdd-v" id="valCatEyePreset">Auto</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatEyePreset"></div>
+              </div>
+            </div>
+            <label class="field"><span>Custom Eye Color</span><input type="color" id="cEyeColor"></label>
+            <label class="check-field"><input type="checkbox" id="cOddEyes"><span>Heterochromia (Odd Eyes)</span></label>
+            <label class="field"><span>Right Eye Color</span><input type="color" id="cRightEyeColor"></label>
+            <label class="check-field"><input type="checkbox" id="cEyeSparkle"><span>Eye Catchlight Sparkle</span></label>
+          </div>
+
+          <div class="insp-section">
+            <div class="section-title">Blush, Nose &amp; Whiskers</div>
+            <div class="field">
+              <span>Cheek Blush</span>
+              <div class="sdd" data-sdd="catBlush">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatBlush">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatBlush"></div>
+              </div>
+            </div>
+            <label class="field"><span>Blush Color</span><input type="color" id="cBlushColor"></label>
+            <label class="field"><span>Nose Color</span><input type="color" id="cNoseColor"></label>
+            <label class="check-field"><input type="checkbox" id="cAutoFaceLines"><span>Auto Mouth &amp; Whiskers</span></label>
+            <label class="field"><span>Mouth Color</span><input type="color" id="cMouthColor"></label>
+            <label class="field"><span>Whisker Color</span><input type="color" id="cWhiskerColor"></label>
+          </div>
+        </div>
+
+        <!-- Cat Sub-pane: Accessories -->
+        <div class="cat-subpane" data-cpane="gear" hidden>
+          <div class="insp-section">
+            <div class="section-title">Headwear</div>
+            <div class="field">
+              <span>Head Item</span>
+              <div class="sdd" data-sdd="catHeadItem">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatHeadItem">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatHeadItem"></div>
+              </div>
+            </div>
+            <label class="field"><span>Headwear Color</span><input type="color" id="cHeadItemColor"></label>
+          </div>
+
+          <div class="insp-section">
+            <div class="section-title">Neckwear</div>
+            <div class="field">
+              <span>Neck Item</span>
+              <div class="sdd" data-sdd="catNeckItem">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatNeckItem">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatNeckItem"></div>
+              </div>
+            </div>
+            <label class="field"><span>Neckwear Color</span><input type="color" id="cNeckColor"></label>
+            <label class="field"><span>Bell / Knot Color</span><input type="color" id="cBellColor"></label>
+          </div>
+
+          <div class="insp-section">
+            <div class="section-title">Eyewear</div>
+            <div class="field">
+              <span>Glasses</span>
+              <div class="sdd sdd-up" data-sdd="catEyewear">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatEyewear">None</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatEyewear"></div>
+              </div>
+            </div>
+            <label class="field"><span>Eyewear Color</span><input type="color" id="cEyewearColor"></label>
+          </div>
+        </div>
+
+        <!-- Cat Sub-pane: Shape & Proportions -->
+        <div class="cat-subpane" data-cpane="shape" hidden>
+          <div class="insp-section">
+            <div class="section-title">Frame &amp; Proportions</div>
+            <div class="field">
+              <span>Body Frame</span>
+              <div class="sdd" data-sdd="catBodyBuild">
+                <button type="button" class="sdd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="sdd-v" id="valCatBodyBuild">Standard</span><svg class="sdd-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="sdd-menu" role="listbox" id="menuCatBodyBuild"></div>
+              </div>
+            </div>
+            <label class="range-field"><span>Chonkiness</span><input type="range" id="cBodyWidth" min="0.85" max="1.35" step="0.01"><span class="range-val" id="vBodyWidth">1.00×</span></label>
+            <label class="range-field"><span>Head Size</span><input type="range" id="cHeadScale" min="0.90" max="1.15" step="0.01"><span class="range-val" id="vHeadScale">1.00×</span></label>
+            <label class="range-field"><span>Cheek Puff</span><input type="range" id="cCheekFullness" min="0.85" max="1.25" step="0.01"><span class="range-val" id="vCheekFullness">1.00×</span></label>
+            <label class="range-field"><span>Neck Width</span><input type="range" id="cNeckWidth" min="0.65" max="1.40" step="0.01"><span class="range-val" id="vNeckWidth">1.00×</span></label>
+            <label class="range-field"><span>Ear Size</span><input type="range" id="cEarSize" min="0.80" max="1.25" step="0.01"><span class="range-val" id="vEarSize">1.00×</span></label>
+            <label class="range-field"><span>Ear Base</span><input type="range" id="cEarBaseWidth" min="0.65" max="1.40" step="0.01"><span class="range-val" id="vEarBaseWidth">1.00×</span></label>
+            <label class="range-field"><span>Ear Sharpness</span><input type="range" id="cEarPointiness" min="0.50" max="1.50" step="0.01"><span class="range-val" id="vEarPointiness">1.00×</span></label>
+            <label class="range-field"><span>Tail Length</span><input type="range" id="cTailLength" min="0.70" max="1.30" step="0.01"><span class="range-val" id="vTailLength">1.00×</span></label>
+            <label class="range-field"><span>Tail Fluff</span><input type="range" id="cTailThickness" min="0.70" max="1.45" step="0.01"><span class="range-val" id="vTailThickness">1.00×</span></label>
+            <div class="cat-actions-row">
+              <button type="button" class="mini-btn" id="btnResetShape">Reset Shape</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="insp-section">
+          <button type="button" class="mini-btn" id="btnResetCat">Reset Full Cat</button>
+        </div>
+      </div>
+
+      <!-- Pane: UI Theme -->
+      <div class="insp-pane" id="paneTheme" data-pane="theme" hidden>
+        <div class="insp-section">
+          <div class="section-title">Dashboard &amp; Studio UI Theme</div>
+          <div class="ui-theme-grid" id="uiThemeGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insp-foot">
+      <span class="save-badge" id="saveBadge">Saved ✓</span>
+      <button type="button" class="mini-btn" id="btnReset" data-tip="Reset All to Default" data-tip-sub="Restore factory defaults for gear, cat, theme &amp; sound">Reset All to Default</button>
+    </div>
+  </aside>
+</main>
+
+<div class="modal-backdrop" id="saveModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+    <h2 class="modal-title" id="saveModalTitle">Save as New Style</h2>
+    <div class="seg modal-seg" role="group" aria-label="Save target">
+      <button type="button" class="seg-btn active" id="saveModeGear">Gear Build</button>
+      <button type="button" class="seg-btn" id="saveModeCat">Cat Look</button>
+    </div>
+    <label class="field">
+      <span id="saveNameLabel">Build Name</span>
+      <input type="text" id="buildNameInput" placeholder="e.g. Midnight Cream" maxlength="40">
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="mini-btn" id="btnCancelSave">Cancel</button>
+      <button type="button" class="mini-btn accent" id="btnConfirmSave">Create &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="/kurocat/spec.js"></script>
+<script src="/kurocat/renderer.js"></script>
+<script src="/kurocat/gear-themes.js"></script>
+<script src="/kurocat/sound-engine.js"></script>
+<script src="/kurocat/tooltip.js"></script>
+<script src="/kurocat/studio.js"></script>
+</body>
+</html>
