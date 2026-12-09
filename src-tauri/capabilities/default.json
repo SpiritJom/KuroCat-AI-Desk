@@ -15,6 +15,13 @@
     "core:window:allow-start-dragging",
     "core:window:allow-set-size",
     "core:window:allow-set-always-on-top",
-    "core:window:allow-set-ignore-cursor-events"
+    "core:window:allow-set-ignore-cursor-events",
+    "allow-open-dashboard",
+    "allow-open-studio",
+    "allow-set-click-through",
+    "allow-set-always-on-top",
+    "allow-set-overlay-size",
+    "allow-reset-overlay-position",
+    "allow-quit-app"
   ]
 }

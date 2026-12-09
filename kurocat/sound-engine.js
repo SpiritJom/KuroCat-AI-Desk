@@ -627,6 +627,8 @@
     const localCodeAt = new Map();
     let remoteLocalAt = -1e6;
     let bc = null;
+    let serverLeader = null;
+    let serverHasBridge = false;
 
     if (typeof global.BroadcastChannel === 'function') {
       try {
@@ -687,6 +689,19 @@
     }
 
     return {
+      setServerLeader(isLeader, hasBridge) {
+        serverLeader = !!isLeader;
+        serverHasBridge = !!hasBridge;
+      },
+      isAudioLeader() {
+        if (serverLeader !== null) return serverLeader;
+        const cur = readLeader();
+        return !cur || cur.id === tabId || (Date.now() - (cur.ts || 0) > 4000);
+      },
+      shouldPlayLocal() {
+        if (serverLeader === false && serverHasBridge) return false;
+        return true;
+      },
       notifyLocalPlayed(code) {
         const now = Date.now();
         if (code) localCodeAt.set(code, now);
@@ -696,9 +711,11 @@
         }
       },
       shouldPlayGlobal(code) {
+        if (serverLeader === false) return false;
         const now = Date.now();
         if (now - remoteLocalAt < 140) return false;
         if (code && now - (localCodeAt.get(code) || 0) < 85) return false;
+        if (serverLeader === true) return true;
         heartbeat();
         const cur = readLeader();
         return !cur || cur.id === tabId || (now - (cur.ts || 0) > 4000);

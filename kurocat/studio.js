@@ -634,7 +634,8 @@
       if (!muted) Sound.preload(cfg.sound, cfg.mouseSound !== false);
     }
     if (audioUnlockBtn) {
-      audioUnlockBtn.hidden = !Sound || muted || !Sound.needsUnlock(cfg.sound);
+      const isLeader = !soundCoord || typeof soundCoord.isAudioLeader !== 'function' || soundCoord.isAudioLeader();
+      audioUnlockBtn.hidden = !Sound || muted || !isLeader || !Sound.needsUnlock(cfg.sound);
     }
   }
 
@@ -693,6 +694,7 @@
 
   function playLocalKeyDown(code) {
     if (!Sound) return;
+    if (soundCoord && typeof soundCoord.shouldPlayLocal === 'function' && !soundCoord.shouldPlayLocal()) return;
     if (Sound.playKeyDown(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume, allowResume: true }) && soundCoord) {
       soundCoord.notifyLocalPlayed(code);
     }
@@ -700,11 +702,13 @@
   }
 
   function playLocalKeyUp(code) {
+    if (soundCoord && typeof soundCoord.shouldPlayLocal === 'function' && !soundCoord.shouldPlayLocal()) return;
     if (Sound) Sound.playKeyUp(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume });
   }
 
   function playLocalMouse(isRight) {
     if (!Sound) return;
+    if (soundCoord && typeof soundCoord.shouldPlayLocal === 'function' && !soundCoord.shouldPlayLocal()) return;
     if (Sound.playMouseClick(isRight, { sound: cfg.sound, soundVolume: cfg.soundVolume, mouseVolume: cfg.mouseVolume, mouseSound: cfg.mouseSound, allowResume: true }) && soundCoord) {
       soundCoord.notifyLocalPlayed('__mouse__');
     }
@@ -2538,10 +2542,17 @@
     if (typeof EventSource === 'undefined' || !Sound) return;
     let sseMouseAt = -1e5;
     const sseKeyAt = new Map();
-    const es = new EventSource('/api/key-events');
+    const es = new EventSource('/api/key-events?role=studio');
     es.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
+        if (msg.t === 'audio') {
+          if (soundCoord && typeof soundCoord.setServerLeader === 'function') {
+            soundCoord.setServerLeader(!!msg.leader, !!msg.bridge);
+          }
+          syncAudioUi();
+          return;
+        }
         const now = performance.now();
         if (msg.t === 'd' && msg.c) {
           if (now - (sseKeyAt.get(msg.c) || 0) < 45) return;

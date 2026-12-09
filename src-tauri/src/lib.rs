@@ -4,6 +4,8 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
+use tauri::menu::{AboutMetadata, Submenu};
 use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, Menu, MenuItem, PredefinedMenuItem};
 #[cfg(not(target_os = "macos"))]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
@@ -20,6 +22,437 @@ struct AppState {
     click_through: Mutex<bool>,
     aot_item: Mutex<Option<CheckMenuItem<Wry>>>,
     ct_item: Mutex<Option<CheckMenuItem<Wry>>>,
+}
+
+#[cfg(target_os = "macos")]
+mod mac_dock_menu {
+    use std::ffi::{c_char, c_void, CString};
+    use std::sync::OnceLock;
+
+    use tauri::{AppHandle, Manager};
+
+    use super::{
+        apply_always_on_top, apply_click_through, apply_overlay_size, create_or_focus_window,
+        position_bottom_right_phys, toggle_overlay_visibility, AppState,
+    };
+
+    static DOCK_APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
+    static DOCK_TARGET: OnceLock<usize> = OnceLock::new();
+
+    #[link(name = "objc")]
+    extern "C" {
+        fn objc_getClass(name: *const c_char) -> *mut c_void;
+        fn objc_allocateClassPair(
+            superclass: *mut c_void,
+            name: *const c_char,
+            extra_bytes: usize,
+        ) -> *mut c_void;
+        fn objc_registerClassPair(cls: *mut c_void);
+        fn object_getClass(obj: *mut c_void) -> *mut c_void;
+        fn sel_registerName(name: *const c_char) -> *mut c_void;
+        fn class_addMethod(
+            cls: *mut c_void,
+            name: *mut c_void,
+            imp: *const c_void,
+            types: *const c_char,
+        ) -> bool;
+        fn objc_msgSend();
+    }
+
+    #[link(name = "AppKit", kind = "framework")]
+    extern "C" {}
+
+    #[inline]
+    unsafe fn msg0(obj: *mut c_void, sel: *mut c_void) -> *mut c_void {
+        let f: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
+            std::mem::transmute(objc_msgSend as *const ());
+        f(obj, sel)
+    }
+
+    #[inline]
+    unsafe fn msg1_ptr(obj: *mut c_void, sel: *mut c_void, a1: *mut c_void) -> *mut c_void {
+        let f: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void) -> *mut c_void =
+            std::mem::transmute(objc_msgSend as *const ());
+        f(obj, sel, a1)
+    }
+
+    #[inline]
+    unsafe fn msg1_cstr(obj: *mut c_void, sel: *mut c_void, a1: *const c_char) -> *mut c_void {
+        let f: unsafe extern "C" fn(*mut c_void, *mut c_void, *const c_char) -> *mut c_void =
+            std::mem::transmute(objc_msgSend as *const ());
+        f(obj, sel, a1)
+    }
+
+    #[inline]
+    unsafe fn msg1_isize(obj: *mut c_void, sel: *mut c_void, a1: isize) {
+        let f: unsafe extern "C" fn(*mut c_void, *mut c_void, isize) =
+            std::mem::transmute(objc_msgSend as *const ());
+        f(obj, sel, a1)
+    }
+
+    #[inline]
+    unsafe fn msg3_ptr(
+        obj: *mut c_void,
+        sel: *mut c_void,
+        a1: *mut c_void,
+        a2: *mut c_void,
+        a3: *mut c_void,
+    ) -> *mut c_void {
+        let f: unsafe extern "C" fn(
+            *mut c_void,
+            *mut c_void,
+            *mut c_void,
+            *mut c_void,
+            *mut c_void,
+        ) -> *mut c_void = std::mem::transmute(objc_msgSend as *const ());
+        f(obj, sel, a1, a2, a3)
+    }
+
+    unsafe fn ns_str(text: &str) -> *mut c_void {
+        let c = CString::new(text).unwrap_or_default();
+        let cls = objc_getClass(c"NSString".as_ptr());
+        let sel = sel_registerName(c"stringWithUTF8String:".as_ptr());
+        msg1_cstr(cls, sel, c.as_ptr())
+    }
+
+    unsafe fn add_menu_item(
+        menu: *mut c_void,
+        target: *mut c_void,
+        title: &str,
+        action_sel_name: &CStrRef,
+        checked: Option<bool>,
+    ) {
+        let item_cls = objc_getClass(c"NSMenuItem".as_ptr());
+        let alloc_sel = sel_registerName(c"alloc".as_ptr());
+        let init_sel = sel_registerName(c"initWithTitle:action:keyEquivalent:".as_ptr());
+        let set_target_sel = sel_registerName(c"setTarget:".as_ptr());
+        let set_state_sel = sel_registerName(c"setState:".as_ptr());
+        let add_item_sel = sel_registerName(c"addItem:".as_ptr());
+        let release_sel = sel_registerName(c"release".as_ptr());
+
+        let alloc_obj = msg0(item_cls, alloc_sel);
+        let title_ns = ns_str(title);
+        let empty_ns = ns_str("");
+        let action_sel = sel_registerName(action_sel_name.ptr());
+        let item = msg3_ptr(alloc_obj, init_sel, title_ns, action_sel, empty_ns);
+        if !item.is_null() {
+            let _ = msg1_ptr(item, set_target_sel, target);
+            if let Some(is_checked) = checked {
+                msg1_isize(item, set_state_sel, if is_checked { 1 } else { 0 });
+            }
+            let _ = msg1_ptr(menu, add_item_sel, item);
+            let _ = msg0(item, release_sel);
+        }
+    }
+
+    struct CStrRef(&'static std::ffi::CStr);
+    impl CStrRef {
+        fn ptr(&self) -> *const c_char {
+            self.0.as_ptr()
+        }
+    }
+
+    unsafe extern "C" fn dock_menu_callback(
+        _self: *mut c_void,
+        _cmd: *mut c_void,
+        _sender: *mut c_void,
+    ) -> *mut c_void {
+        let Some(app) = DOCK_APP_HANDLE.get() else {
+            return std::ptr::null_mut();
+        };
+        let Some(&target_addr) = DOCK_TARGET.get() else {
+            return std::ptr::null_mut();
+        };
+        let target = target_addr as *mut c_void;
+
+        let st = app.state::<AppState>();
+        let locked = st.click_through.lock().map(|g| *g).unwrap_or(false);
+        let aot = st.always_on_top.lock().map(|g| *g).unwrap_or(true);
+
+        let menu_cls = objc_getClass(c"NSMenu".as_ptr());
+        let alloc_sel = sel_registerName(c"alloc".as_ptr());
+        let init_sel = sel_registerName(c"initWithTitle:".as_ptr());
+        let autorelease_sel = sel_registerName(c"autorelease".as_ptr());
+        let add_item_sel = sel_registerName(c"addItem:".as_ptr());
+        let sep_sel = sel_registerName(c"separatorItem".as_ptr());
+        let item_cls = objc_getClass(c"NSMenuItem".as_ptr());
+
+        let menu = msg1_ptr(msg0(menu_cls, alloc_sel), init_sel, ns_str("KuroCat AI Desk"));
+        if menu.is_null() {
+            return std::ptr::null_mut();
+        }
+        let menu = msg0(menu, autorelease_sel);
+
+        add_menu_item(
+            menu,
+            target,
+            if locked {
+                "Unlock Click-Through"
+            } else {
+                "Lock Click-Through"
+            },
+            &CStrRef(c"kurocatToggleClickThrough:"),
+            Some(locked),
+        );
+        add_menu_item(
+            menu,
+            target,
+            "Show / Hide Cat",
+            &CStrRef(c"kurocatShowHide:"),
+            None,
+        );
+        add_menu_item(
+            menu,
+            target,
+            "Always on Top",
+            &CStrRef(c"kurocatToggleAlwaysOnTop:"),
+            Some(aot),
+        );
+
+        let sep1 = msg0(item_cls, sep_sel);
+        let _ = msg1_ptr(menu, add_item_sel, sep1);
+
+        add_menu_item(
+            menu,
+            target,
+            "Size: Small (240px)",
+            &CStrRef(c"kurocatSizeS:"),
+            None,
+        );
+        add_menu_item(
+            menu,
+            target,
+            "Size: Medium (340px)",
+            &CStrRef(c"kurocatSizeM:"),
+            None,
+        );
+        add_menu_item(
+            menu,
+            target,
+            "Size: Large (460px)",
+            &CStrRef(c"kurocatSizeL:"),
+            None,
+        );
+        add_menu_item(
+            menu,
+            target,
+            "Reset Position",
+            &CStrRef(c"kurocatResetPos:"),
+            None,
+        );
+
+        let sep2 = msg0(item_cls, sep_sel);
+        let _ = msg1_ptr(menu, add_item_sel, sep2);
+
+        add_menu_item(
+            menu,
+            target,
+            "Open Dashboard",
+            &CStrRef(c"kurocatOpenDashboard:"),
+            None,
+        );
+        add_menu_item(
+            menu,
+            target,
+            "Open KuroCat Studio",
+            &CStrRef(c"kurocatOpenStudio:"),
+            None,
+        );
+
+        menu
+    }
+
+    unsafe extern "C" fn act_toggle_click_through(
+        _self: *mut c_void,
+        _cmd: *mut c_void,
+        _sender: *mut c_void,
+    ) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            let st = app.state::<AppState>();
+            let next = !st.click_through.lock().map(|g| *g).unwrap_or(false);
+            let _ = apply_click_through(app, &st, next);
+        }
+    }
+
+    unsafe extern "C" fn act_show_hide(_self: *mut c_void, _cmd: *mut c_void, _sender: *mut c_void) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            toggle_overlay_visibility(app);
+        }
+    }
+
+    unsafe extern "C" fn act_toggle_aot(
+        _self: *mut c_void,
+        _cmd: *mut c_void,
+        _sender: *mut c_void,
+    ) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            let st = app.state::<AppState>();
+            let next = !st.always_on_top.lock().map(|g| *g).unwrap_or(true);
+            let _ = apply_always_on_top(app, &st, next);
+        }
+    }
+
+    unsafe extern "C" fn act_size_s(_self: *mut c_void, _cmd: *mut c_void, _sender: *mut c_void) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            let _ = apply_overlay_size(app, 240.0, 214.0);
+        }
+    }
+
+    unsafe extern "C" fn act_size_m(_self: *mut c_void, _cmd: *mut c_void, _sender: *mut c_void) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            let _ = apply_overlay_size(app, 340.0, 300.0);
+        }
+    }
+
+    unsafe extern "C" fn act_size_l(_self: *mut c_void, _cmd: *mut c_void, _sender: *mut c_void) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            let _ = apply_overlay_size(app, 460.0, 408.0);
+        }
+    }
+
+    unsafe extern "C" fn act_reset_pos(_self: *mut c_void, _cmd: *mut c_void, _sender: *mut c_void) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            if let Some(win) = app.get_webview_window("overlay") {
+                let size = win
+                    .outer_size()
+                    .unwrap_or(tauri::PhysicalSize::new(340, 300));
+                position_bottom_right_phys(&win, size.width as i32, size.height as i32);
+            }
+        }
+    }
+
+    unsafe extern "C" fn act_open_dashboard(
+        _self: *mut c_void,
+        _cmd: *mut c_void,
+        _sender: *mut c_void,
+    ) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            let h = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = create_or_focus_window(&h, "dashboard", "KuroCat AI Desk", "/", 1020.0, 660.0);
+            });
+        }
+    }
+
+    unsafe extern "C" fn act_open_studio(
+        _self: *mut c_void,
+        _cmd: *mut c_void,
+        _sender: *mut c_void,
+    ) {
+        if let Some(app) = DOCK_APP_HANDLE.get() {
+            let h = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = create_or_focus_window(
+                    &h,
+                    "studio",
+                    "KuroCat Studio",
+                    "/kurocat/studio.html",
+                    1140.0,
+                    740.0,
+                );
+            });
+        }
+    }
+
+    pub fn install(app: AppHandle) {
+        let _ = DOCK_APP_HANDLE.set(app);
+        unsafe {
+            let mut target_cls = objc_getClass(c"KuroCatDockMenuTarget".as_ptr());
+            if target_cls.is_null() {
+                let ns_object = objc_getClass(c"NSObject".as_ptr());
+                target_cls = objc_allocateClassPair(
+                    ns_object,
+                    c"KuroCatDockMenuTarget".as_ptr(),
+                    0,
+                );
+                if !target_cls.is_null() {
+                    let v_type = c"v@:@".as_ptr();
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatToggleClickThrough:".as_ptr()),
+                        act_toggle_click_through as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatShowHide:".as_ptr()),
+                        act_show_hide as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatToggleAlwaysOnTop:".as_ptr()),
+                        act_toggle_aot as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatSizeS:".as_ptr()),
+                        act_size_s as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatSizeM:".as_ptr()),
+                        act_size_m as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatSizeL:".as_ptr()),
+                        act_size_l as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatResetPos:".as_ptr()),
+                        act_reset_pos as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatOpenDashboard:".as_ptr()),
+                        act_open_dashboard as *const c_void,
+                        v_type,
+                    );
+                    class_addMethod(
+                        target_cls,
+                        sel_registerName(c"kurocatOpenStudio:".as_ptr()),
+                        act_open_studio as *const c_void,
+                        v_type,
+                    );
+                    objc_registerClassPair(target_cls);
+                }
+            }
+
+            if !target_cls.is_null() && DOCK_TARGET.get().is_none() {
+                let target = msg0(
+                    msg0(target_cls, sel_registerName(c"alloc".as_ptr())),
+                    sel_registerName(c"init".as_ptr()),
+                );
+                if !target.is_null() {
+                    let _ = DOCK_TARGET.set(target as usize);
+                }
+            }
+
+            let ns_app_cls = objc_getClass(c"NSApplication".as_ptr());
+            let ns_app = msg0(ns_app_cls, sel_registerName(c"sharedApplication".as_ptr()));
+            if !ns_app.is_null() {
+                let delegate = msg0(ns_app, sel_registerName(c"delegate".as_ptr()));
+                if !delegate.is_null() {
+                    let delegate_cls = object_getClass(delegate);
+                    if !delegate_cls.is_null() {
+                        class_addMethod(
+                            delegate_cls,
+                            sel_registerName(c"applicationDockMenu:".as_ptr()),
+                            dock_menu_callback as *const c_void,
+                            c"@@:@".as_ptr(),
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
 
 fn resolve_host_and_port() -> (String, u16) {
@@ -280,6 +713,11 @@ fn apply_click_through(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
     if let Some(win) = app.get_webview_window("overlay") {
         win.set_ignore_cursor_events(enabled)
             .map_err(|e| e.to_string())?;
+        let _ = win.eval(if enabled {
+            "document.documentElement.dataset.locked = 'true';"
+        } else {
+            "delete document.documentElement.dataset.locked;"
+        });
     }
     if let Ok(mut guard) = state.click_through.lock() {
         *guard = enabled;
@@ -287,6 +725,11 @@ fn apply_click_through(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
     if let Ok(guard) = state.ct_item.lock() {
         if let Some(item) = guard.as_ref() {
             let _ = item.set_checked(enabled);
+            let _ = item.set_text(if enabled {
+                "Unlock Click-Through"
+            } else {
+                "Click-Through (Lock)"
+            });
         }
     }
     Ok(())
@@ -324,6 +767,89 @@ fn toggle_overlay_visibility(app: &AppHandle) {
             let _ = win.set_focus();
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn build_macos_app_menu(app: &tauri::App) -> tauri::Result<Menu<Wry>> {
+    let app_name = "KuroCat AI Desk";
+    let pkg_info = app.package_info();
+    let config = app.config();
+    let about_metadata = AboutMetadata {
+        name: Some(app_name.to_string()),
+        version: Some(pkg_info.version.to_string()),
+        copyright: config.bundle.copyright.clone(),
+        authors: config.bundle.publisher.clone().map(|p| vec![p]),
+        ..Default::default()
+    };
+
+    let app_submenu = Submenu::with_items(
+        app,
+        app_name,
+        true,
+        &[
+            &PredefinedMenuItem::about(app, Some("About KuroCat AI Desk"), Some(about_metadata))?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::services(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, Some("Hide KuroCat AI Desk"))?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::quit(app, Some("Quit KuroCat AI Desk"))?,
+        ],
+    )?;
+
+    let file_submenu = Submenu::with_items(
+        app,
+        "File",
+        true,
+        &[&PredefinedMenuItem::close_window(app, None)?],
+    )?;
+
+    let edit_submenu = Submenu::with_items(
+        app,
+        "Edit",
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, None)?,
+            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, None)?,
+            &PredefinedMenuItem::copy(app, None)?,
+            &PredefinedMenuItem::paste(app, None)?,
+            &PredefinedMenuItem::select_all(app, None)?,
+        ],
+    )?;
+
+    let view_submenu = Submenu::with_items(
+        app,
+        "View",
+        true,
+        &[&PredefinedMenuItem::fullscreen(app, None)?],
+    )?;
+
+    let window_submenu = Submenu::with_items(
+        app,
+        "Window",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, None)?,
+            &PredefinedMenuItem::maximize(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::close_window(app, None)?,
+        ],
+    )?;
+
+    Menu::with_items(
+        app,
+        &[
+            &app_submenu,
+            &file_submenu,
+            &edit_submenu,
+            &view_submenu,
+            &window_submenu,
+        ],
+    )
 }
 
 #[tauri::command]
@@ -420,6 +946,9 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.set_menu(build_macos_app_menu(app)?)?;
+
             let handle = app.handle();
             let app_state = app.state::<AppState>();
             let overlay_url: tauri::Url = format!("{}/?overlay=1&tauri=1", app_state.base_url)
@@ -428,7 +957,7 @@ pub fn run() {
 
             let overlay =
                 WebviewWindowBuilder::new(app, "overlay", WebviewUrl::External(overlay_url))
-                    .title("KuroCat")
+                    .title("KuroCat AI Desk")
                     .inner_size(340.0, 300.0)
                     .min_inner_size(200.0, 178.0)
                     .resizable(true)
@@ -438,6 +967,7 @@ pub fn run() {
                     .always_on_top(true)
                     .visible_on_all_workspaces(true)
                     .skip_taskbar(true)
+                    .accept_first_mouse(true)
                     .visible(false)
                     .build()?;
 
@@ -470,7 +1000,7 @@ pub fn run() {
             let studio_item = MenuItem::with_id(app, "open_studio", "Open KuroCat Studio", true, None::<&str>)?;
 
             let sep3 = PredefinedMenuItem::separator(app)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit KuroCat", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit KuroCat AI Desk", true, None::<&str>)?;
 
             let tray_menu = Menu::with_items(
                 app,
@@ -491,13 +1021,19 @@ pub fn run() {
                 ],
             )?;
 
-            let tray_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
+            #[cfg(target_os = "macos")]
+            let tray_builder = TrayIconBuilder::with_id("kurocat-tray").icon_templated(
+                tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png"))?,
+            );
+            #[cfg(not(target_os = "macos"))]
+            let tray_builder = TrayIconBuilder::with_id("kurocat-tray")
+                .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?);
 
-            let _tray = TrayIconBuilder::with_id("kurocat-tray")
-                .icon(tray_icon)
+            let _tray = tray_builder
                 .tooltip("KuroCat AI Desk")
                 .menu(&tray_menu)
                 .show_menu_on_left_click(cfg!(target_os = "macos"))
+                .show_menu_on_right_click(true)
                 .on_tray_icon_event(|tray, event| {
                     #[cfg(not(target_os = "macos"))]
                     if let TrayIconEvent::Click {
@@ -564,6 +1100,9 @@ pub fn run() {
                     }
                 })
                 .build(handle)?;
+
+            #[cfg(target_os = "macos")]
+            mac_dock_menu::install(handle.clone());
 
             Ok(())
         })

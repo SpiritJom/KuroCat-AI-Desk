@@ -56,12 +56,12 @@ body {
 }
 
 .stage {
-  width: min(94vw, 1080px);
-  height: min(90vh, 540px);
+  width: min(94vw, 1100px);
+  height: min(90vh, 560px);
   display: grid;
-  grid-template-columns: minmax(360px, 470px) minmax(340px, 1fr);
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
   align-items: center;
-  gap: 36px;
+  gap: clamp(20px, 3vw, 36px);
 }
 
 .stage[data-solo="true"] {
@@ -74,11 +74,13 @@ body {
 }
 
 .stage[data-solo="true"] #cat {
-  width: min(74vw, 480px);
+  width: min(74vw, 460px);
 }
 
 /* Left screen: Active Tasks panel */
 .tasks-panel {
+  width: 100%;
+  min-width: 0;
   height: 100%;
   max-height: 480px;
   display: flex;
@@ -273,6 +275,8 @@ body {
 
 /* Right stage: KuroCat + controls */
 .cat-stage {
+  min-width: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -281,8 +285,8 @@ body {
 
 #cat {
   display: block;
-  width: min(48vw, 440px);
-  max-height: 68vh;
+  width: min(100%, 420px);
+  max-height: 60vh;
   aspect-ratio: 360 / 320;
   cursor: pointer;
   touch-action: manipulation;
@@ -292,14 +296,17 @@ body {
 /* Modern frosted control pill + upward-opening scrollable popovers */
 .controls {
   position: relative;
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  max-width: calc(100vw - 24px);
-  margin-top: 8px;
-  padding: 4px 6px;
+  justify-content: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 5px 7px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 20px;
   background: var(--card);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -307,10 +314,7 @@ body {
 }
 
 .ctrl-sep {
-  width: 1px;
-  height: 15px;
-  background: var(--border-strong);
-  margin: 0 2px;
+  display: none;
 }
 
 .dd { position: relative; }
@@ -320,12 +324,13 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 9px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: color-mix(in srgb, var(--hover-bg) 55%, transparent);
   color: var(--ink);
   font: 500 12px/1 inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
@@ -360,7 +365,7 @@ body {
 .dd-v {
   color: var(--ink);
   font-weight: 600;
-  max-width: 96px;
+  max-width: 82px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -375,6 +380,7 @@ body {
   left: 50%;
   transform: translateX(-50%) translateY(4px);
   min-width: 172px;
+  max-width: calc(100vw - 24px);
   max-height: 210px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -585,6 +591,8 @@ body {
 /* ── Cat canvas wrap + fx layer ────────────────────────────── */
 .cat-canvas-wrap {
   position: relative;
+  width: 100%;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -654,30 +662,61 @@ body {
 .gear-btn:hover { background: var(--hover-bg); }
 .gear-btn:active { transform: scale(0.92); }
 
-@media (max-width: 900px) {
-  .controls { gap: 1px; padding: 3px 5px; }
-  .dd-btn,
-  .rgb-btn { padding: 5px 7px; font-size: 11.5px; }
+@media (max-height: 600px) and (min-width: 981px) {
+  .stage { height: min(94vh, 520px); }
+  #cat { max-height: 52vh; }
 }
 
-@media (max-width: 780px) {
-  html, body { overflow-y: auto; }
-  body { align-items: flex-start; padding: 18px 0 28px; }
-  .stage { height: auto; grid-template-columns: 1fr; gap: 18px; }
-  .cat-stage { order: -1; }
-  #cat { width: min(86vw, 380px); }
-  .tasks-panel { max-height: 280px; }
-}
-
-@media (max-width: 600px) {
-  .controls {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 3px 4px;
-    border-radius: 18px;
-    padding: 5px 8px;
+@media (max-width: 980px) {
+  html, body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
-  .ctrl-sep { display: none; }
+  body {
+    align-items: flex-start;
+    padding: 20px 16px 28px;
+  }
+  .stage {
+    width: min(100%, 620px);
+    height: auto;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .cat-stage {
+    order: -1;
+  }
+  .cat-canvas-wrap {
+    max-width: 360px;
+  }
+  #cat {
+    width: min(82vw, 340px);
+    max-height: 44vh;
+  }
+  .tasks-panel {
+    height: auto;
+    min-height: 180px;
+    max-height: 300px;
+  }
+}
+
+@media (max-width: 520px) {
+  .controls {
+    padding: 4px 6px;
+    border-radius: 16px;
+  }
+  .dd-btn,
+  .rgb-btn {
+    padding: 5px 7px;
+    font-size: 11.5px;
+  }
+  .dd-v {
+    max-width: 72px;
+  }
+  .tasks-panel {
+    padding: 12px;
+  }
 }
 
 /* ── Dark mode token overrides (driven by UI Themes) ──────── */
@@ -703,6 +742,10 @@ body {
 /* ── OBS Transparent Overlay Mode (?overlay=1 & optional &bg=green) ── */
 :root[data-overlay="true"],
 :root[data-overlay="true"] body {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  align-items: center !important;
   background: transparent !important;
   overflow: hidden !important;
 }
@@ -716,10 +759,15 @@ body {
   display: none !important;
 }
 :root[data-overlay="true"] .stage {
-  width: 100vw;
-  height: 100vh;
-  grid-template-columns: 1fr;
-  justify-items: center;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  grid-template-columns: 1fr !important;
+  justify-items: center !important;
+  gap: 0 !important;
+}
+:root[data-overlay="true"] .cat-canvas-wrap {
+  max-width: none !important;
 }
 :root[data-overlay="true"] #cat {
   width: min(96vw, 520px);
@@ -790,4 +838,20 @@ body {
 }
 .tauri-drag-btn {
   cursor: move;
+}
+.tauri-hud-btn svg,
+.tauri-hud-btn span {
+  pointer-events: none;
+}
+:root[data-tauri="true"][data-locked="true"],
+:root[data-tauri="true"][data-locked="true"] body,
+:root[data-tauri="true"][data-locked="true"] * {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+:root[data-tauri="true"][data-locked="true"] .tauri-hud,
+:root[data-tauri="true"][data-locked="true"] body:hover .tauri-hud {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }

@@ -99,8 +99,47 @@ function sendJson(res, statusCode, payload) {
 }
 
 // --- On-demand local Windows / macOS keycap/mouse SSE bridge ---
-const keySseClients = new Set();
+const keySseClients = new Map();
+let keySseSeq = 0;
+const AUDIO_ROLE_PRIO = {
+  'tauri-overlay': 4,
+  desk: 3,
+  studio: 2,
+  obs: 1,
+};
 let keyBridgeProc = null;
+
+function isKeyBridgeActive() {
+  return (
+    (process.platform === 'win32' || process.platform === 'darwin') &&
+    Boolean(config.keyBridge.enabled)
+  );
+}
+
+function syncAudioLeaders() {
+  let winner = null;
+  for (const entry of keySseClients.values()) {
+    if (
+      !winner ||
+      entry.prio > winner.prio ||
+      (entry.prio === winner.prio && entry.seq < winner.seq)
+    ) {
+      winner = entry;
+    }
+  }
+  const bridge = isKeyBridgeActive();
+  for (const entry of keySseClients.values()) {
+    const nextLeader = entry === winner;
+    if (entry.isLeader !== nextLeader) {
+      entry.isLeader = nextLeader;
+      try {
+        entry.res.write(
+          `data: ${JSON.stringify({ t: 'audio', leader: nextLeader, bridge })}\n\n`
+        );
+      } catch (_) {}
+    }
+  }
+}
 
 function startKeyBridgeIfNeeded() {
   if (!config.keyBridge.enabled || keyBridgeProc) return;
@@ -144,7 +183,7 @@ function startKeyBridgeIfNeeded() {
       buf = buf.slice(idx + 1);
       if (!line) continue;
       const payload = `data: ${line}\n\n`;
-      for (const client of keySseClients) {
+      for (const client of keySseClients.keys()) {
         try {
           client.write(payload);
         } catch (_) {}
@@ -209,14 +248,31 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'GET' && urlPath === '/api/key-events') {
+    let role = 'desk';
+    try {
+      const parsedUrl = new URL(req.url || '/api/key-events', 'http://127.0.0.1');
+      const rawRole = (parsedUrl.searchParams.get('role') || '').trim();
+      if (rawRole) role = rawRole;
+    } catch (_) {}
+    const prio = Object.prototype.hasOwnProperty.call(AUDIO_ROLE_PRIO, role)
+      ? AUDIO_ROLE_PRIO[role]
+      : 3;
+
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
       'Connection': 'keep-alive',
     });
     res.write(': connected\n\n');
-    keySseClients.add(res);
+    keySseClients.set(res, {
+      res,
+      role,
+      prio,
+      seq: ++keySseSeq,
+      isLeader: null,
+    });
     startKeyBridgeIfNeeded();
+    syncAudioLeaders();
     const hb = setInterval(() => {
       try {
         res.write(': ping\n\n');
@@ -226,6 +282,7 @@ const server = http.createServer((req, res) => {
       clearInterval(hb);
       keySseClients.delete(res);
       stopKeyBridgeIfIdle();
+      syncAudioLeaders();
     });
     return;
   }

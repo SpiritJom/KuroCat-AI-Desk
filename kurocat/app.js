@@ -108,7 +108,8 @@
   let savedCats = typeof GT.readSavedCats === 'function' ? GT.readSavedCats() : [];
   GT.registerAllThemes(R, cfg.customGear, savedBuilds);
   const saveCfg = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (_) {} };
-  const soundCoord = Sound ? Sound.createCoordinator('desk') : null;
+  const sseRole = isTauriOverlay ? 'tauri-overlay' : (isOverlayMode ? 'obs' : 'desk');
+  const soundCoord = Sound ? Sound.createCoordinator(sseRole) : null;
 
   function syncAudioUi() {
     const vol = typeof cfg.soundVolume === 'number' && isFinite(cfg.soundVolume) ? cfg.soundVolume : 0.75;
@@ -121,7 +122,8 @@
       if (!muted) Sound.preload(cfg.sound, cfg.mouseSound !== false);
     }
     if (audioUnlockBtn) {
-      audioUnlockBtn.hidden = !Sound || muted || !Sound.needsUnlock(cfg.sound);
+      const isLeader = !soundCoord || typeof soundCoord.isAudioLeader !== 'function' || soundCoord.isAudioLeader();
+      audioUnlockBtn.hidden = !Sound || muted || !isLeader || !Sound.needsUnlock(cfg.sound);
     }
   }
 
@@ -519,10 +521,12 @@
 
     if (Sound) {
       if (!fromSse) {
-        if (Sound.playKeyDown(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume, allowResume: true }) && soundCoord) {
-          soundCoord.notifyLocalPlayed(code);
+        if (!soundCoord || soundCoord.shouldPlayLocal()) {
+          if (Sound.playKeyDown(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume, allowResume: true }) && soundCoord) {
+            soundCoord.notifyLocalPlayed(code);
+          }
+          syncAudioUi();
         }
-        syncAudioUi();
       } else if (!soundCoord || soundCoord.shouldPlayGlobal(code)) {
         Sound.playKeyDown(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume });
       }
@@ -540,7 +544,9 @@
       recentUpAt.set(code, now);
       if (Sound) {
         if (!fromSse) {
-          Sound.playKeyUp(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume });
+          if (!soundCoord || soundCoord.shouldPlayLocal()) {
+            Sound.playKeyUp(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume });
+          }
         } else if (!soundCoord || soundCoord.shouldPlayGlobal(code)) {
           Sound.playKeyUp(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume });
         }
@@ -562,8 +568,14 @@
     lastUserInput = now;
     lastActivity = now;
 
-    if (Sound && (!fromSse || !soundCoord || soundCoord.shouldPlayGlobal(code))) {
-      Sound.playKeyTap(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume, allowResume: !fromSse });
+    if (Sound) {
+      if (!fromSse) {
+        if (!soundCoord || soundCoord.shouldPlayLocal()) {
+          Sound.playKeyTap(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume, allowResume: true });
+        }
+      } else if (!soundCoord || soundCoord.shouldPlayGlobal(code)) {
+        Sound.playKeyTap(code, { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume });
+      }
     }
   }
 
@@ -580,10 +592,12 @@
 
     if (Sound) {
       if (!fromSse) {
-        if (Sound.playMouseClick(button === 2, { sound: cfg.sound, soundVolume: cfg.soundVolume, mouseVolume: cfg.mouseVolume, mouseSound: cfg.mouseSound, allowResume: true }) && soundCoord) {
-          soundCoord.notifyLocalPlayed('__mouse__');
+        if (!soundCoord || soundCoord.shouldPlayLocal()) {
+          if (Sound.playMouseClick(button === 2, { sound: cfg.sound, soundVolume: cfg.soundVolume, mouseVolume: cfg.mouseVolume, mouseSound: cfg.mouseSound, allowResume: true }) && soundCoord) {
+            soundCoord.notifyLocalPlayed('__mouse__');
+          }
+          syncAudioUi();
         }
-        syncAudioUi();
       } else if (!soundCoord || soundCoord.shouldPlayGlobal('__mouse__')) {
         Sound.playMouseClick(button === 2, { sound: cfg.sound, soundVolume: cfg.soundVolume, mouseVolume: cfg.mouseVolume, mouseSound: cfg.mouseSound });
       }
@@ -619,10 +633,17 @@
 
   function connectKeyStream() {
     if (typeof EventSource === 'undefined') return;
-    const es = new EventSource('/api/key-events');
+    const es = new EventSource('/api/key-events?role=' + encodeURIComponent(sseRole));
     es.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
+        if (msg.t === 'audio') {
+          if (soundCoord && typeof soundCoord.setServerLeader === 'function') {
+            soundCoord.setServerLeader(!!msg.leader, !!msg.bridge);
+          }
+          syncAudioUi();
+          return;
+        }
         if (msg.t === 'd' && msg.c) triggerUserKeyDown(msg.c, '', true);
         else if (msg.t === 'u' && msg.c) triggerUserKeyUp(msg.c, true);
         else if (msg.t === 'k' && msg.c) triggerUserKeyTap(msg.c, true);
@@ -701,7 +722,7 @@
       R.triggerMouseClick(st, skin, e.button === 2);
       lastMouse = now;
       recentMouseAt = now;
-      if (Sound && Sound.playMouseClick(e.button === 2, { sound: cfg.sound, soundVolume: cfg.soundVolume, mouseVolume: cfg.mouseVolume, mouseSound: cfg.mouseSound, allowResume: true }) && soundCoord) {
+      if (Sound && (!soundCoord || soundCoord.shouldPlayLocal()) && Sound.playMouseClick(e.button === 2, { sound: cfg.sound, soundVolume: cfg.soundVolume, mouseVolume: cfg.mouseVolume, mouseSound: cfg.mouseSound, allowResume: true }) && soundCoord) {
         soundCoord.notifyLocalPlayed('__mouse__');
       }
     } else if (hit === 'keyboard' || p.y > 205) {
@@ -709,7 +730,7 @@
       R.triggerKeyTap(st, skin, cap);
       if (cap) aiHeld.push({ cap: cap, until: now + 140 });
       lastKey = now;
-      if (Sound && Sound.playKeyTap(cap && cap.isSpace ? 'Space' : 'KeyA', { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume, allowResume: true }) && soundCoord) {
+      if (Sound && (!soundCoord || soundCoord.shouldPlayLocal()) && Sound.playKeyTap(cap && cap.isSpace ? 'Space' : 'KeyA', { sound: cfg.sound, soundVolume: cfg.soundVolume, keyVolume: cfg.keyVolume, allowResume: true }) && soundCoord) {
         soundCoord.notifyLocalPlayed(cap && cap.isSpace ? 'Space' : 'KeyA');
       }
     }
@@ -1089,9 +1110,12 @@
     st.marqueeEnabled = !!cfg.rgb;
 
     if (Sound && typeof Sound.setPurr === 'function') {
-      const purrLevel = (!tier && !recentKey && petting)
-        ? Math.max(petHead, petBody * 0.85)
-        : (sleep > 0.65 ? sleep * 0.55 : 0);
+      const canPurr = !soundCoord || typeof soundCoord.isAudioLeader !== 'function' || soundCoord.isAudioLeader();
+      const purrLevel = canPurr
+        ? ((!tier && !recentKey && petting)
+          ? Math.max(petHead, petBody * 0.85)
+          : (sleep > 0.65 ? sleep * 0.55 : 0))
+        : 0;
       Sound.setPurr(purrLevel, {
         sound: cfg.sound,
         soundVolume: cfg.soundVolume,
@@ -1185,7 +1209,9 @@
   function tauriInvoke(cmd, args) {
     const core = window.__TAURI__ && window.__TAURI__.core;
     if (core && typeof core.invoke === 'function') {
-      return core.invoke(cmd, args || {}).catch(() => {});
+      return core.invoke(cmd, args || {}).catch((err) => {
+        console.error('[kurocat-tauri] invoke failed:', cmd, err);
+      });
     }
     return Promise.resolve();
   }
@@ -1193,11 +1219,23 @@
   function initTauriOverlay() {
     if (!isTauriOverlay) return;
     const tauriHud = document.getElementById('tauriHud');
+    const tauriDragBtn = document.getElementById('tauriDragBtn');
     const tauriSizeBtn = document.getElementById('tauriSizeBtn');
     const tauriDashBtn = document.getElementById('tauriDashBtn');
     const tauriStudioBtn = document.getElementById('tauriStudioBtn');
     const tauriLockBtn = document.getElementById('tauriLockBtn');
     if (tauriHud) tauriHud.hidden = false;
+
+    if (tauriDragBtn) {
+      tauriDragBtn.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        const winMod = window.__TAURI__ && window.__TAURI__.window;
+        if (winMod && typeof winMod.getCurrentWindow === 'function') {
+          try { winMod.getCurrentWindow().startDragging(); } catch (_) {}
+        }
+      });
+    }
 
     document.addEventListener('contextmenu', (e) => e.preventDefault());
 
