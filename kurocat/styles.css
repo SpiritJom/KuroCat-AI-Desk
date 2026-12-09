@@ -726,3 +726,68 @@ body {
   max-height: 96vh;
   filter: none;
 }
+
+/* ── Native Tauri 2 Transparent Overlay HUD (?overlay=1&tauri=1) ── */
+:root[data-tauri="true"],
+:root[data-tauri="true"] body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:root[data-tauri="true"] #cat {
+  width: min(96vw, 108vh);
+  max-height: 96vh;
+  cursor: grab;
+}
+:root[data-tauri="true"] #cat:active {
+  cursor: grabbing;
+}
+.tauri-hud {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(20, 22, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 20;
+}
+.tauri-hud[hidden] {
+  display: none !important;
+}
+:root[data-tauri="true"] body:hover .tauri-hud,
+:root[data-tauri="true"] .tauri-hud:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tauri-hud-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f6;
+  font: 700 10.5px/1 inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+.tauri-hud-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+.tauri-drag-btn {
+  cursor: move;
+}

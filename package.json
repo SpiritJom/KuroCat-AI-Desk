@@ -11,7 +11,10 @@
   },
   "scripts": {
     "start": "node server.js",
-    "start:pet": "node server.js --pet-only"
+    "start:pet": "node server.js --pet-only",
+    "desktop": "cargo run --manifest-path src-tauri/Cargo.toml",
+    "desktop:release": "cargo run --release --manifest-path src-tauri/Cargo.toml",
+    "desktop:build": "npx --yes @tauri-apps/cli@2 build"
   },
   "engines": {
     "node": ">=18.0.0"

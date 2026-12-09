@@ -53,9 +53,13 @@
   const urlParams = new URLSearchParams(window.location.search || '');
   const isOverlayMode = urlParams.get('overlay') === '1' || urlParams.get('obs') === '1';
   const overlayBg = (urlParams.get('bg') || '').toLowerCase();
+  const isTauriOverlay = isOverlayMode && (urlParams.get('tauri') === '1' || !!window.__TAURI__);
   if (isOverlayMode) {
     document.documentElement.dataset.overlay = 'true';
     if (overlayBg === 'green') document.documentElement.dataset.overlayBg = 'green';
+  }
+  if (isTauriOverlay) {
+    document.documentElement.dataset.tauri = 'true';
   }
   const soundIcon = document.getElementById('soundIcon');
   const audioUnlockBtn = document.getElementById('audioUnlockBtn');
@@ -450,7 +454,7 @@
   if (typeof GT.getExtraNormalSkins === 'function') {
     GT.getExtraNormalSkins(Spec).forEach(addSkin);
   }
-  applySkin(cfg.skin);
+  applySkin((cfg.savedCatId && savedCats.some((c) => c.id === cfg.savedCatId)) ? cfg.savedCatId : cfg.skin);
   refreshMenus();
 
   fetch('/kurocat/skins.json', { cache: 'no-store' })
@@ -458,7 +462,7 @@
     .then((list) => {
       (Array.isArray(list) ? list : []).forEach(addSkin);
       if (typeof GT.getExtraNormalSkins === 'function') GT.getExtraNormalSkins(Spec).forEach(addSkin);
-      applySkin(cfg.skin);
+      applySkin((cfg.savedCatId && savedCats.some((c) => c.id === cfg.savedCatId)) ? cfg.savedCatId : cfg.skin);
       refreshMenus();
     })
     .catch(() => {});
@@ -1177,6 +1181,82 @@
       copyOverlayUrl(window.location.origin + '/?overlay=1&bg=green');
     });
   }
+
+  function tauriInvoke(cmd, args) {
+    const core = window.__TAURI__ && window.__TAURI__.core;
+    if (core && typeof core.invoke === 'function') {
+      return core.invoke(cmd, args || {}).catch(() => {});
+    }
+    return Promise.resolve();
+  }
+
+  function initTauriOverlay() {
+    if (!isTauriOverlay) return;
+    const tauriHud = document.getElementById('tauriHud');
+    const tauriSizeBtn = document.getElementById('tauriSizeBtn');
+    const tauriDashBtn = document.getElementById('tauriDashBtn');
+    const tauriStudioBtn = document.getElementById('tauriStudioBtn');
+    const tauriLockBtn = document.getElementById('tauriLockBtn');
+    if (tauriHud) tauriHud.hidden = false;
+
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    let dragStart = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 0) {
+        dragStart = { x: e.clientX, y: e.clientY, started: false };
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragStart || dragStart.started || (e.buttons & 1) !== 1) return;
+      if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 5) {
+        dragStart.started = true;
+        const winMod = window.__TAURI__ && window.__TAURI__.window;
+        if (winMod && typeof winMod.getCurrentWindow === 'function') {
+          try { winMod.getCurrentWindow().startDragging(); } catch (_) {}
+        }
+      }
+    }, { passive: true });
+    const clearDrag = () => { dragStart = null; };
+    window.addEventListener('pointerup', clearDrag);
+    window.addEventListener('pointercancel', clearDrag);
+
+    const sizes = [
+      { label: 'S', w: 240, h: 214 },
+      { label: 'M', w: 340, h: 300 },
+      { label: 'L', w: 460, h: 408 }
+    ];
+    let sizeIdx = 1;
+    if (tauriSizeBtn) {
+      tauriSizeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sizeIdx = (sizeIdx + 1) % sizes.length;
+        const next = sizes[sizeIdx];
+        const span = tauriSizeBtn.querySelector('span');
+        if (span) span.textContent = next.label;
+        tauriInvoke('set_overlay_size', { width: next.w, height: next.h });
+      });
+    }
+    if (tauriDashBtn) {
+      tauriDashBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tauriInvoke('open_dashboard');
+      });
+    }
+    if (tauriStudioBtn) {
+      tauriStudioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tauriInvoke('open_studio');
+      });
+    }
+    if (tauriLockBtn) {
+      tauriLockBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tauriInvoke('set_click_through', { enabled: true });
+      });
+    }
+  }
+  initTauriOverlay();
 
   sizeCanvas();
   poll();

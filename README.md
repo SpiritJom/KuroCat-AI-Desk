@@ -42,6 +42,23 @@ node server.js --pet-only
 # or: npm run start:pet
 ```
 
+### Native Transparent Desktop Overlay (Tauri 2)
+
+**Prerequisites:** Rust toolchain + WebView2 Runtime on Windows; Xcode Command Line Tools on macOS.
+
+**Commands:**
+- `npm run desktop` — dev run
+- `start-desktop.bat` or `npm run desktop:release` — release run
+- `npm run desktop:build` — installer bundle
+
+**Features:**
+- Frameless, transparent overlay pinned above all windows
+- Drag-to-move cat
+- Hover top micro-HUD: Drag, S/M/L size, Dashboard, Studio, Click-Through Lock
+- System Tray menu: Show/Hide, Always on Top, Click-Through Lock, Size S/M/L, Reset Position, Open Dashboard, Open KuroCat Studio, Quit
+- Real-time settings sync between Browser, Tauri Overlay/Studio, and OBS via `prefs.json`
+- Automatic Node `server.js` attach/launch + macOS transparency support
+
 ---
 
 ## Requirements & Platform Support
@@ -88,6 +105,8 @@ Precedence: Defaults → `config.json` → Environment Variables → CLI Flags.
 - `GET /api/status` — Returns `{ timestamp, mode: "agents" | "pet-only", providers: [...], tasks: [...] }`
 - `GET /api/health` — Returns Node version, OS, active mode, `keyBridgeSupported`, and detected provider diagnostics
 - `GET /api/key-events` — SSE stream for local keyboard & mouse animations (Windows & macOS)
+- `GET /api/prefs` & `PUT /api/prefs` — Shared local preferences store (`prefs.json`, git-ignored) synced across browser tabs, Tauri 2 overlay/studio, and OBS Browser Source
+- `GET /api/prefs-events` — Lightweight SSE stream pushing live preference updates across connected clients
 
 ---
 

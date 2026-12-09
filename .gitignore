@@ -1,5 +1,7 @@
 # Local overrides
 config.json
+prefs.json
+prefs.json.tmp
 .env
 .env.*
 
@@ -15,3 +17,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+src-tauri/gen/

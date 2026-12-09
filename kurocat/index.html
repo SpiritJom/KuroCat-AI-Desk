@@ -27,6 +27,21 @@
     <div class="cat-canvas-wrap" id="catCanvasWrap">
       <canvas id="cat" width="720" height="640" role="img" aria-label="KuroCat web pet"></canvas>
       <div class="pet-fx-layer" id="petFxLayer" aria-hidden="true"></div>
+      <div class="tauri-hud" id="tauriHud" hidden>
+        <button type="button" class="tauri-hud-btn tauri-drag-btn" id="tauriDragBtn" data-tauri-drag-region title="Drag to move" aria-label="Drag to move">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+        </button>
+        <button type="button" class="tauri-hud-btn" id="tauriSizeBtn" title="Cycle size (S / M / L)" aria-label="Cycle window size"><span>M</span></button>
+        <button type="button" class="tauri-hud-btn" id="tauriDashBtn" title="Open Dashboard" aria-label="Open Dashboard">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        </button>
+        <button type="button" class="tauri-hud-btn" id="tauriStudioBtn" title="Open KuroCat Studio" aria-label="Open KuroCat Studio">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></svg>
+        </button>
+        <button type="button" class="tauri-hud-btn" id="tauriLockBtn" title="Lock click-through (unlock from Tray)" aria-label="Lock click-through">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
     </div>
 
     <div class="controls" id="controls">
@@ -114,6 +129,7 @@
 
 <script src="/kurocat/spec.js"></script>
 <script src="/kurocat/renderer.js"></script>
+<script src="/kurocat/prefs-sync.js"></script>
 <script src="/kurocat/gear-themes.js"></script>
 <script src="/kurocat/sound-engine.js"></script>
 <script src="/kurocat/tooltip.js"></script>
